@@ -21,7 +21,7 @@ export const JUEGO = {
   sala: { orden: 'puntos', reloj: 'visible', adelanto: 7000, rotulo: 'Vas', valor: j => aporteEn(j.puntos) + ' de aporte', detalle: j => aporteEn(j.puntos) + ' de aporte' + (caidasEn(j.puntos) ? ' · ' + caidasEn(j.puntos) + (caidasEn(j.puntos) > 1 ? ' caídas' : ' caída') : ''),
     equipos: repartir,
     duracion: (a, n) => segundos(a, n),
-    regla: 'Juegan en realidades de hasta cuatro guerreros, armadas al azar, y todas pagan la misma deuda de la aldea. Cada quien responde sus propias preguntas. En el ranking y el podio cuenta el aporte de cada guerrero: la deuda que ayudó a pagar más su honor. Cada caída resta 20 puntos de aporte; si empatan, va primero quien cayó menos. La nota sale solo de los aciertos.',
+    regla: 'Juegan en realidades de hasta cuatro guerreros, armadas al azar, y todas pagan la misma deuda de la aldea. Cada quien responde sus propias preguntas. En el ranking y el podio cuenta el aporte de cada guerrero: la deuda que ayudó a pagar más su honor. El honor y las monedas de un enemigo son solo para quienes lo golpearon. Cada caída resta 20 puntos de aporte; si empatan, va primero quien cayó menos. La nota sale solo de los aciertos.',
     podio: { dir: 'juego/podio/', figuras: ['ilan', 'ilan-1', 'ilan-2', 'ilan-3'], nombres: { ilan: 'Ilan', 'ilan-1': 'Naira', 'ilan-2': 'Tamo', 'ilan-3': 'Suri' } } },
   metricas: [
     { clave: 'aporte', etiqueta: 'Aporte a la aldea', formato: 'numero', orden: 'desc' },   /* deuda que ayudó a pagar + honor */

@@ -52,3 +52,11 @@ setInterval(() => {
     if (jefe) { if (k % 4 === 0) { tono(95, 0.14, { ...o, v: 0.34, fin: 42 }); } if (k % 4 === 2) soplo(0.1, { m: true, cuando: sig, f: 1500, v: 0.13 }); } else if (k % 8 === 4) soplo(0.04, { m: true, cuando: sig, f: 5200, v: 0.035 });
     i++; sig += p; }
 }, 60);
+
+/* Una pista ya grabada (los videos), por el mismo volumen de la música. sigue(t) la mantiene a la par de la imagen */
+export async function pista(datos) {
+  if (!ac()) return null; let b; try { b = await c.decodeAudioData(datos); } catch (e) { return null; }
+  const g = c.createGain(); g.gain.value = 1.7; g.connect(sM); let f = null, t0 = 0; const calla = () => { if (f) { try { f.stop(); } catch (e) {} f.disconnect(); f = null; } };
+  return { calla, para() { if (f) g.gain.setTargetAtTime(0, c.currentTime, 0.1); setTimeout(() => { calla(); g.disconnect(); }, 500); },
+    sigue(t) { if (c.state !== 'running') { calla(); return; } if (f && Math.abs(c.currentTime - t0 - t) < 0.16) return; calla(); if (t >= b.duration) return; f = c.createBufferSource(); f.buffer = b; f.connect(g); f.start(0, t); t0 = c.currentTime - t; } };
+}

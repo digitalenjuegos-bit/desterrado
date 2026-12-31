@@ -62,14 +62,29 @@
 }
 /* Celular en vertical: el juego arriba y los botones abajo, sin tapar nada */
 @media (orientation: portrait) {
-  .ds-obras { grid-template-columns: 1fr; } .ds { --alto: 64vh; --alto: 64dvh; }
+  .ds-obras { grid-template-columns: 1fr; } .ds { --alto: 58vh; --alto: 58dvh; }
   .ds:not(.en-portada):not(.en-final) #lienzo, .ds:not(.en-final) #juego { bottom: auto; height: var(--alto); }
   .ds-izq { top: 54px; left: 48%; width: 42vw; transition: opacity .2s; } #juego:has(#cartel.bajo.show) .ds-izq { opacity: 0; } .ds-izq b { font-size: 14px; } .ds-izq small { font-size: 12px; } #metas span { font-size: 11.5px; } #ruta { margin: 3px 0; }
   #arena { left: 58%; top: 8px; transform: translateX(-50%); gap: 5px; } #arena svg { height: 32px; } #arena b { font-size: 17px; }
   .ds-der { top: 41px; right: 3vw; font-size: 9.5px; } .ds-mas { top: 92px; right: 3vw; } .ds-mas button { width: 44px; height: 40px; } .ds .sala-chip { top: 44px; left: 2vw; min-width: 0; max-width: 25vw; padding: 3px 6px; font-size: 10.5px; } .ds .sala-chip b { font-size: 10.5px; white-space: nowrap; }
   #cartel { top: 34%; } #cartel.bajo { top: 26%; } #cartel p, #globo { font-size: 14px; } #globo { max-width: 82vw; } #nomJefe { bottom: 11%; } #aviso, .tactil #aviso { top: auto; bottom: 16%; width: max-content; max-width: 88vw; box-sizing: border-box; font-size: 14px; } #guia, .tactil #guia { bottom: 8px; max-width: 94vw; }
-  #tactil { position: fixed; left: 0; right: 0; bottom: 0; top: var(--alto); background: linear-gradient(#2a2036, var(--noche)); border-top: 4px solid var(--oro); --c: 156px; --r: 180px; --b: 66px; } #cruz { bottom: calc(50% - var(--c) / 2); } #rombo { bottom: calc(50% - var(--r) / 2); } #cruz i { background: #3a2e4a; }
+  #tactil { position: fixed; left: 0; right: 0; bottom: 0; top: var(--alto); background: linear-gradient(#2a2036, var(--noche)); border-top: 4px solid var(--oro); --c: 156px; --r: 180px; --b: 66px; } #cruz { bottom: calc(50% - 27px - var(--c) / 2); } #rombo { bottom: calc(50% - 27px - var(--r) / 2); } #cruz i { background: #3a2e4a; }
 }
 
 html:has(> .ds), .ds.ev-page { background: #17121f; }
 @media (orientation: portrait) and (max-width: 374px), (orientation: portrait) and (max-height: 600px) { #tactil { --c: 136px; --r: 158px; --b: 57px; } #tactil button { font-size: 9.5px; } }
+/* Textos del celular: una franja fuera de la escena (ver franja() en juego.js) */
+#franja { display: none; } .tactil #cartel, .tactil #globo, .tactil #aviso, .tactil #guia { display: none !important; }
+.tactil #franja:not([hidden]), .tactil #juego > #metas { position: fixed; z-index: 3; box-sizing: border-box; margin: 0; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+.tactil #franja { font-weight: 700; font-size: 13px; line-height: 1.25; color: var(--papel); } .grande.tactil #franja, .grande .tactil #franja { font-size: 14.5px; } .tactil .habla > #metas, .tactil .habla #nomJefe { visibility: hidden; } .tactil #socios div { font-size: 10.5px; }
+@media (orientation: portrait) { .tactil #franja:not([hidden]), .tactil #juego > #metas { left: 0; right: 0; top: calc(var(--alto) + 4px); height: 54px; padding: 2px 12px; } .tactil #juego > #metas { gap: 3px 12px; align-content: center; } }
+@media (orientation: landscape) { .tactil #franja:not([hidden]), .tactil #juego > #metas { left: calc(14px + var(--mi) + 158px); right: calc(12px + var(--md) + 180px); bottom: 5px; } .tactil #franja { padding: 4px 8px; background: rgba(23, 18, 31, .72); border-radius: 6px; font-size: 12.5px; } .tactil #juego > #metas { gap: 2px 9px; text-shadow: 0 1px 3px #000; } }
+#cruz, #rombo { transition: opacity .15s; } #cruz.claro, #rombo.claro { opacity: .32; }
+
+/* Videos de entrada y final. Apaisado: imagen completa y letras en la franja de tierra. Vertical: imagen arriba y letras debajo, sin tapar nada */
+#cine { position: fixed; inset: 0; z-index: 60; background: #07060d; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 1; transition: opacity .35s; }
+#cine.sale { opacity: 0; pointer-events: none; } #cine video { display: block; width: min(100vw, 177.78dvh); aspect-ratio: 16 / 9; background: #000; }
+#cine p { position: absolute; left: 50%; bottom: max(2.6vh, calc((100dvh - 56.25vw) / 2 + 1.6vh)); transform: translateX(-50%); width: min(78vw, 1000px); margin: 0; text-align: center; text-wrap: balance; font: 700 clamp(15px, 2.5vw, 34px)/1.25 Georgia, serif; color: #fff6de; -webkit-text-stroke: 5px #181425; paint-order: stroke fill; opacity: 0; transition: opacity .25s; pointer-events: none; } #cine p.ve { opacity: 1; }
+#cine button { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); min-height: 44px; padding: 8px 18px; border-radius: 10px; border: 2px solid #fff6de66; background: #181425b0; color: #fff6de; font: 700 16px/1 'Nunito', sans-serif; cursor: pointer; } #cine button:hover, #cine button:focus-visible { background: #181425; border-color: #f6c64c; }
+@media (orientation: portrait) { #cine { justify-content: flex-start; padding-top: 22dvh; } #cine p { position: static; transform: none; width: 88vw; margin-top: 26px; min-height: 5em; font-size: clamp(20px, 5.4vw, 34px); -webkit-text-stroke: 0; } }
+#combo { position: absolute; left: calc(14px + var(--mi, 0px)); top: calc(var(--alto, 100dvh) * .2); font: 900 clamp(15px, 1.7vw, 24px)/1 Georgia, serif; color: #f6c64c; -webkit-text-stroke: 4px #181425; paint-order: stroke fill; opacity: 0; transition: opacity .2s; } #combo.ve { opacity: 1; }

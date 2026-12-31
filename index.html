@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Desterrado · Economía IB</title>
+<link rel="stylesheet" href="base/base.css"><link rel="stylesheet" href="juego/juego.css"></head>
+<body class="ev-page ds en-portada">
+<canvas id="lienzo" aria-label="Escena del juego"></canvas>
+<section id="portada"><h1 class="ds-logo">DESTERRADO<small>El honor de una aldea</small></h1><div id="inicio"></div><p id="carga" role="status">Preparando la aventura…</p><div class="ds-bots"><button type="button" id="comoB">CÓMO JUGAR</button><button type="button" id="ajB">AJUSTES</button></div></section>
+<div id="juego" hidden>
+  <div class="ds-izq"><b id="zona"></b><span id="ruta"><i></i></span><small id="preg"></small></div>
+  <div id="arena" hidden role="timer" aria-label="Tiempo que queda"><svg viewBox="0 0 20 28" aria-hidden="true"><defs><clipPath id="arVidrio"><path d="M4 4H16V7L11 14L16 21V25H4V21L9 14L4 7Z"/></clipPath></defs><path d="M4 4H16V7L11 14L16 21V25H4V21L9 14L4 7Z" fill="#23304a"/><g clip-path="url(#arVidrio)" fill="#f6c64c"><rect id="arArriba" x="3" width="14"/><rect id="arAbajo" x="3" width="14"/><rect id="arHilo" x="9.4" y="12" width="1.2" height="13"/></g><path d="M4 4H16V7L11 14L16 21V25H4V21L9 14L4 7Z" fill="none" stroke="#dff1f7"/><path d="M2 1H18V4H2ZM2 25H18V28H2Z" fill="#b9793a" stroke="#1a1420" stroke-width=".6"/></svg><b id="arenaT"></b></div>
+  <div class="ds-der"><small>Deuda de la aldea</small></div>
+  <div class="ds-mas"><button type="button" id="mudo" aria-label="Sonido">♪</button><button type="button" id="pausa" aria-label="Pausa">II</button></div>
+  <div id="cartel"><small></small><b></b><p></p></div><div id="nomJefe" hidden></div><div id="globo" hidden></div><div id="aviso" role="status"></div><div id="guia" hidden></div>
+  <div id="socios"></div>
+  <div id="tactil"><button type="button" data-b="1" aria-label="Izquierda">◀</button><button type="button" data-b="2" aria-label="Derecha">▶</button><button type="button" data-b="16">SALTO</button><button type="button" data-b="32">ESPADA</button><button type="button" data-b="64">ESQUIVA</button><button type="button" data-b="128">HONOR</button></div>
+  <p id="gira">Gira el teléfono para seguir la aventura</p>
+</div>
+<div class="ev-overlay ds-capa" id="capa" hidden><div class="ev-card ds-card" id="card" role="dialog" aria-modal="true"></div></div>
+<div class="ev-overlay ds-capa" id="capa2" hidden><div class="ev-card ds-card" id="card2" role="dialog" aria-modal="true"></div></div>
+<div id="final"></div><script type="module" src="juego/juego.js"></script></body></html>

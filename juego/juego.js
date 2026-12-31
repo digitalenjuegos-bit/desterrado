@@ -112,11 +112,13 @@ const NOM = new Map(); function socios(L) {
   for (const [s, x, y, f] of L) { let d = NOM.get(s); if (!d) { d = el('div'); d.append(el('b'), el('small')); d.dataset.s = s; $('socios').append(d); NOM.set(s, d); } pon(d.firstChild, (x < 0.02 ? '◂ ' : '') + (gente.get(s) || 'Compañero') + (x > 0.98 ? ' ▸' : '')); pon(d.lastChild, f === 2 ? 'cayó' : f === 1 ? 'responde…' : ''); const w = d.offsetWidth / 2 + 6; d.style.transform = `translate(${Math.round(Math.max(w, Math.min(innerWidth - w, x * innerWidth)))}px, ${Math.round(Math.max(70, Math.min(innerHeight - 20, y * altoJ())))}px) translate(-50%, -100%)`; }
 }
 /* Quien se quedó atrás (llegó tarde, perdió internet o se le cruzó una pregunta) alcanza a su grupo */
-let atras = 0; setInterval(() => {
+let atras = 0, alcanza = false; setInterval(() => {
   if (!grupo || cerrada || terminado || st.fase !== 'juego' || !enRegion || pregunta || menuOn || !$('capa').hidden) { atras = 0; return; }
   const L = [...grupo.G.values()], mas = L.filter(q => q.r > st.r && q.fase === 'juego').sort((a, b) => b.r - a.r)[0], listo = L.some(q => q.r === st.r && q.fase !== 'juego' && q.fase !== 'intro') || L.some(q => q.r > st.r); if (!mas && !listo) { atras = 0; return; }
-  if (L.some(q => q.r === st.r && q.fase === 'juego') || ++atras < 6) return; atras = 0;
-  if (mas) { st.r = mas.r; st.obras = mas.obras.slice(0, mas.r).map((k, i) => (REGIONES[plano[i]].obras || [])[Math.max(0, k)][0]); st.hechos = 0; enRegion = false; avisar('Alcanzas a tu grupo. Las preguntas que faltaron saldrán al final.', 5000); irRegion(); } else trasJefe();
+  if (L.some(q => q.r === st.r && q.fase === 'juego') || (++atras < 6 && !alcanza)) return;
+  /* antes de alcanzarlos responde lo que le faltó en esta región: nadie avanza sin contestar */
+  if (st.hechos < altaresR && respondidas.size < N) { if (!alcanza) avisar('Antes de alcanzar a tu grupo, responde lo que te falta aquí.', 5000); alcanza = true; abrirPregunta(true, true); return; } atras = 0; alcanza = false;
+  if (mas) { st.r = mas.r; st.obras = mas.obras.slice(0, mas.r).map((k, i) => (REGIONES[plano[i]].obras || [])[Math.max(0, k)][0]); st.hechos = 0; enRegion = false; avisar('Alcanzas a tu grupo.', 4000); irRegion(); } else trasJefe();
 }, 1000);
 
 /* ══════════ Reloj de arena ══════════ */
@@ -180,7 +182,7 @@ function verAjustes() {
 }
 function verComo() {
   const t = el('table', 'ds-teclas'); [['← → o A D', '◀ ▶', 'Moverte'], ['Espacio, ↑ o W', 'SALTO', 'Saltar; otra vez en el aire, doble salto'], ['↓ o S', '▼', 'Agacharte: los virotes y discos altos pasan por encima'], ['↓ + Espacio', '▼ + SALTO', 'Bajar de una repisa'], ['J, X o clic', 'ESPADA', 'Hasta tres tajos seguidos; el tercero rompe escudos'], ['L, C o Mayús', 'ESQUIVA', 'Pasar a través de un ataque sin daño'], ['K o Z', 'HONOR', 'Golpe de honor: gasta un rombo'], ['↓ + J', '▼ + ESPADA', 'Barrida por debajo del escudo. ESPADA otra vez: lo lanzas al aire y subes con él'], ['J en el aire', 'ESPADA en el aire', 'Dos tajos seguidos sin tocar el suelo'], ['↓ + J en el aire', '▼ + ESPADA en el aire', 'Caída en picada: rebotas sobre el enemigo'], ['L y enseguida J', 'ESQUIVA y ESPADA', 'Estocada en carrera: atraviesa la fila'], ].filter(f => !tactil() || f[1]).forEach(f => { const r = el('tr'); const a = el('td'); a.append(el('kbd', null, tactil() ? f[1] : f[0])); r.append(a, el('td', null, f[2])); t.append(r); });
-  capa2('CÓMO JUGAR', t, el('p', 'ds-exp', 'Cada altar guarda una pregunta. Si aciertas recuperas vida, ganas un golpe de honor y baja la deuda de la aldea; si fallas, sigues igual. Las monedas también pagan la deuda. Si caes, vuelves al último altar: no pierdes preguntas ni nota.'));
+  capa2('CÓMO JUGAR', t, el('p', 'ds-exp', 'Cada altar guarda una pregunta y un muro de luz cierra el paso hasta que respondas. Si aciertas recuperas vida, ganas un golpe de honor y baja la deuda de la aldea; si fallas, sigues igual. Las monedas también pagan la deuda. Si caes, vuelves al último altar: no pierdes preguntas ni nota.'));
 }
 $('comoB').addEventListener('click', verComo); $('ajB').addEventListener('click', verAjustes);
 const verMudo = () => $('mudo').classList.toggle('off', volumen('mudo')); verMudo(); $('mudo').addEventListener('click', e => { ponerVolumen('mudo', !volumen('mudo')); verMudo(); e.currentTarget.blur(); }); $('pausa').addEventListener('click', e => { e.currentTarget.blur(); menu(); });
@@ -190,17 +192,18 @@ function menu() {
 }
 
 /* ══════════ Preguntas ══════════ */
-function abrirPregunta(altar) {
+function abrirPregunta(altar, alcance = false) {
   if (terminado || cerrada || !$('capa').hidden) return; const p = S.preguntas.find(x => !respondidas.has(x.pos)); if (!p) { if (altar) orden('premio', { ok: true, racha: st.racha }); return; }
   const c = tarjeta(null); pregunta = true; pausar(); const ops = el('div', 'ds-ops');
-  const L = p.options.map((o, i) => { const b = el('button', 'ds-op'); b.type = 'button'; b.append(el('b', null, 'ABCD'[i]), el('span', null, o)); b.addEventListener('click', e => { if (e.isTrusted && performance.now() < desde) return; responder(p, i, altar); }); ops.append(b); return b; });
+  const L = p.options.map((o, i) => { const b = el('button', 'ds-op'); b.type = 'button'; b.append(el('b', null, 'ABCD'[i]), el('span', null, o)); b.addEventListener('click', e => { if (e.isTrusted && performance.now() < desde) return; responder(p, i, altar, alcance); }); ops.append(b); return b; });
   c.append(vel.reloj(p.pos), el('h2', null, (altar ? 'ALTAR · ' : '') + 'PREGUNTA ' + (respondidas.size + 1) + ' DE ' + N), el('p', 'ds-q', p.q), ops); botones = L;
 }
-function responder(p, i, altar) {
+function responder(p, i, altar, alcance) {
   if (cerrada || terminado || respondidas.has(p.pos)) return; const r = vel.contar(() => S.responder(p.pos, i)); respondidas.add(p.pos); st.racha = r.ok ? st.racha + 1 : 0; st.mejor = Math.max(st.mejor, st.racha); sonar(r.ok ? 'bien' : 'mal');
   botones.forEach((b, k) => { b.disabled = true; if (k === r.correctaIdx) b.classList.add('ok'); else if (k === i) b.classList.add('bad'); }); botones = null; const c = $('card');
   c.append(el('p', 'ds-fb' + (r.ok ? '' : ' bad'), r.ok ? '¡Correcto!' + (altar ? ' El altar te cura, te da ' + (st.racha > 1 ? 'dos golpes' : 'un golpe') + ' de honor y baja la deuda de la aldea.' : '') : 'No era esa. La correcta es la ' + 'ABCD'[r.correctaIdx] + '.' + (altar ? ' Recuperas un corazón y el camino sigue.' : ''))); if (r.explicacion) c.append(el('p', 'ds-exp', r.explicacion.replace(/\*\*/g, '')));
   /* el premio se entrega y se guarda en este mismo instante; la aventura espera a que se cierre la tarjeta */
+  if (alcance) st.hechos++;
   if (altar) orden('premio', { ok: r.ok, racha: st.racha }); else if (r.ok) st.honor += 15; guardar(); hud();
   pie(c, el('span'), boton(altar ? 'SEGUIR ▸' : respondidas.size < N ? 'SIGUIENTE ▸' : 'VER MI RESULTADO ▸', 'verde', () => { cerrar(); pregunta = false; pausar(); if (!altar) finalizar(); })); quieta(450); seguir.scrollIntoView({ block: 'nearest' });
 }
@@ -250,7 +253,7 @@ async function finalizar() {
 const X = { get bits() { return bits; }, sucesos, get M() { return M; }, get S() { return S; }, get st() { return st; }, get N() { return N; }, get plano() { return plano; }, get reparto() { return reparto; }, get sala() { return sala; }, get grupo() { return grupo; }, get lugar() { return lugar; }, get gente() { return gente; }, get vista() { return vista; }, get terminado() { return terminado; }, get cerrada() { return cerrada; }, orden, respondidas };
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__ds = X;   /* accesos de prueba: solo en esta computadora */
 S = await iniciarEvaluacion({ raiz: $('inicio'),
-  reglasExtra: 'Avanza, salta y usa tu espada. Cada altar guarda una pregunta: si aciertas recuperas vida, ganas un golpe de honor y baja la deuda de la aldea. Si caes, vuelves al último altar: nunca pierdes preguntas.',
+  reglasExtra: 'Avanza, salta y usa tu espada. Cada altar guarda una pregunta y no se puede pasar sin responderla: si aciertas recuperas vida, ganas un golpe de honor y baja la deuda de la aldea. Si caes, vuelves al último altar: nunca pierdes preguntas.',
   alAbrirDocente: () => { docente = true; pausar(); }, alCerrarDocente: () => { docente = false; pausar(); } });
 if (!prefs.suave && !(S.estadoGuardado && S.estadoGuardado.fase !== 'intro')) prepara('intro'); await motorListo; N = S.preguntas.length; S.respondidas.forEach(a => respondidas.add(a.pos));
 plano = planoDe(S.ajustes.regiones || 5); reparto = repartoDe(N, plano.length);

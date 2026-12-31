@@ -1,1 +1,1 @@
-export const PESO = { wasm: 35376909, pck: 1638144, version: "c7c52d76" };
+export const PESO = { wasm: 35376909, pck: 1790928, version: "ff84c4e2" };

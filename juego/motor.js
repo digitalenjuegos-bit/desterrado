@@ -12,7 +12,7 @@ export async function crearMotor({ canvas, alSuceso, alAvance = () => {} }) {
   };
   /* Pantalla de 270 píxeles de alto ampliada un número entero de veces: todos los píxeles del dibujo salen iguales */
   let vista = 0;
-  const medir = () => { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, p = w / h, alta = p < 1, dpr = Math.min(devicePixelRatio || 1, 1.5);
+  const medir = () => { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, p = w / h, alta = p < 1, dpr = Math.min(devicePixelRatio || 1, Math.min(w, h) < 500 ? 2 : 1.5);
     /* celular en vertical: se ven menos pasos a los lados y los personajes salen más grandes */
     const base = alta ? VERTICAL : 480, an = p >= 480 / ALTO ? Math.min(640, Math.round(ALTO * p / 2) * 2) : base, al = p >= 480 / ALTO ? ALTO : Math.round(base / p / 2) * 2, k = Math.max(1, Math.min(4, Math.ceil(Math.max(h / al, w / an) * dpr - 0.35)));
     if (canvas.width !== an * k || canvas.height !== al * k) { canvas.width = an * k; canvas.height = al * k; }

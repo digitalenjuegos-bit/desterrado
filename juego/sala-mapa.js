@@ -1,13 +1,13 @@
 /* Dibujo de la sala para proyectar: cada realidad en su fila, según cuánto recorrió, y arriba la deuda común de la aldea.
    Contrato de base/sala-docente.js: { montar(caja), pintar(jugadores, sala, tono), limpiar() } */
-import { grupos } from './realidades.js'; import { teles, apagaTele } from './tele.js'; import { asistencia } from './asistencia.js'; import { deudaDe } from './deuda.js';
+import { grupos } from './realidades.js'; import { teles, apagaTele } from './tele.js'; import { asistencia } from './asistencia.js'; import { videoSala, apagaVideo } from './sala-video.js'; import { deudaDe } from './deuda.js';
 export const tonoDe = p => ({ ilan: '#e2503f', 'ilan-1': '#4fa3ea', 'ilan-2': '#dc9a18', 'ilan-3': '#5cc268' })[p] || '';
 export function crearMapaSala() {
   let caja = null, barra = null; const F = new Map(), pon = (e, x) => { if (e.textContent !== x) e.textContent = x; };
   return {
-    montar(c) { caja = c; c.textContent = ''; c.classList.add('ds-mapa'); barra = document.createElement('div'); barra.className = 'deuda'; barra.innerHTML = '<b></b><i><u></u></i>'; c.append(barra); }, limpiar() { apagaTele(); F.forEach(f => f.remove()); F.clear(); },
+    montar(c) { caja = c; c.textContent = ''; c.classList.add('ds-mapa'); barra = document.createElement('div'); barra.className = 'deuda'; barra.innerHTML = '<b></b><i><u></u></i>'; c.append(barra); }, limpiar() { apagaTele(); apagaVideo(); F.forEach(f => f.remove()); F.clear(); },
     pintar(js, sala) {
-      asistencia(js, sala); teles(js, sala);
+      asistencia(js, sala); videoSala(js, sala); teles(js, sala);
       const L = grupos(js, (sala && sala.eq) || {}), van = new Set(L.map(t => t.g)), D = deudaDe(js); F.forEach((f, g) => { if (!van.has(g)) { f.remove(); F.delete(g); } });
       pon(barra.firstChild, D.total ? 'Deuda de la aldea pagada entre todos: ' + Math.round(100 * D.pagado / D.total) + ' %' : 'Deuda de la aldea'); barra.querySelector('u').style.width = (D.total ? 100 * D.pagado / D.total : 0) + '%';
       L.forEach(t => {

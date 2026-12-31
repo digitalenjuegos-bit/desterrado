@@ -83,7 +83,7 @@ export function iniciarSalaDocente({ color, mapa, calificador, podio } = {}) {
       f.corrio = f.corrio || j.puntos > 0;             /* en la salida todos empatan: ahí nadie sube ni baja */
       const d = t < f.hasta && e === 'jugando' ? f.de - j.pos : 0, pon = (x, v) => { if (x.textContent !== v) x.textContent = v; };
       pon(f.n, String(j.pos)); pon(f.u, d ? (d > 0 ? '▲' : '▼') + Math.abs(d) : ''); f.u.className = d > 0 ? 'sube' : d < 0 ? 'baja' : ''; f.c.style.setProperty('--c', tono(j)); pon(f.b, j.nombre);
-      pon(f.em, (j.llegada > 0 ? '🏁 ' + Math.floor(j.llegada / 60) + ':' + String(j.llegada % 60).padStart(2, '0') : detalle(j) + (j.fin ? ' ✔' : '')) + (j.activo ? '' : ' · sin señal'));
+      pon(f.em, (j.llegada > 0 && !(JUEGO.sala && JUEGO.sala.orden === 'puntos') ? '🏁 ' + Math.floor(j.llegada / 60) + ':' + String(j.llegada % 60).padStart(2, '0') : detalle(j) + (j.fin || j.llegada > 0 ? ' ✔' : '')) + (j.activo ? '' : ' · sin señal'));
       f.li.className = (j.pos <= 3 ? 'top' + j.pos : '') + (j.activo ? '' : ' off') + (d > 0 ? ' subio' : '');
       if (caja.children[i] !== f.li) caja.insertBefore(f.li, caja.children[i] || null);
     });

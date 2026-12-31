@@ -15,7 +15,7 @@ import { tableroSala, tarjetaSala } from '../base/sala-hud.js';
 import { podioEnJuego } from '../base/podio.js';
 import { realidad, leerLugar } from './realidades.js';
 import { crearGrupo } from './grupo.js';
-import { deudaPropia, fijarCuota, deudaDe, segundos, aporteDe, CAIDA, empaca, semillaDe, planoDe, repartoDe } from './deuda.js';
+import { DURA, deudaPropia, fijarCuota, deudaDe, segundos, aporteDe, CAIDA, empaca, semillaDe, planoDe, repartoDe } from './deuda.js';
 import { INTRO, REGIONES, FINALES, AVISOS, ANIMO } from './textos.js';
 import { prepara, proyecta, cierraCine } from './cine.js';
 
@@ -93,7 +93,7 @@ function hud() { lista(); pon($('zona'), REGIONES[plano[st.r]].nombre); $('ruta'
 const aporte = () => aporteDe(st), ultima = () => st.r === plano.length - 1, danoRegente = () => !ultima() ? 0 : st.jefes > st.r ? 100 : jefeOn && X.vivo && X.vivo.jefe >= 0 ? Math.round(100 * (1 - X.vivo.jefe)) : 0;
 const miPos = () => ({ lugar: st.r, dx: st.pagado, dy: 1000 * st.deuda + danoRegente(), puntos: empaca({ aporte: aporte(), caidas: st.caidas, jefes: st.jefes, seg: (vel.metrica() || {}).respuesta || 999 }), prog: st.completo ? 1 : (st.r + prog) / plano.length, llegada: st.completo ? 1 : 0 });
 function alSala(s) {
-  vista = s; if (!s) return; const q = s.eq ? leerLugar(s.eq[sala.yoId]) : null, D = deudaDe(s.jugadores), yo = s.jugadores.find(j => j.id === sala.yoId);
+  vista = s; if (!s) return; if (s.video === 'no') corte.ya(); const q = s.eq ? leerLugar(s.eq[sala.yoId]) : null, D = deudaDe(s.jugadores), yo = s.jugadores.find(j => j.id === sala.yoId);
   if (D.total) orden('comun', { total: D.total, otros: Math.max(0, Math.round(D.pagado - (yo ? yo.dx : 0))) }); if (!q) return;
   gente = new Map(); let R = 0; for (const j of s.jugadores) { const a = leerLugar(s.eq[j.id]); if (!a || j.id === sala.yoId) continue; if (a.g === q.g) gente.set(a.s, j.nombre); else R = Math.max(R, (j.dy || 0) % 1000); }
   /* el Regente es el mismo en todas las realidades: lo que otra le quita, aquí también lo debilita */
@@ -264,10 +264,13 @@ st = Object.assign({}, NUEVO, previo && previo.regiones === plano.length && prev
 dura = segundos(S.ajustes, N); $('portada').hidden = true; $('capa2').hidden = true; document.body.classList.remove('en-portada'); let reloj = performance.now(); S.alCerrarse(cerrarPartida); guardar();
 setInterval(() => { const n = performance.now(), d = n - reloj; reloj = n; if (d < 3000 && !docente && !cerrada && !document.hidden && !$('cine')) st.relojMs += d; arena(); if (enRegion && !pausaT && d < 3000) st.tiempoMs += d; }, 500); setInterval(guardar, 10000); addEventListener('pagehide', guardar);
 pausar(); enviaEstado(); aplicar();
+/* El docente saltó el video desde su sala: se corta aquí al instante */
+const corte = { no: false, deja: null, ya() { if (corte.no) return; corte.no = true; if (st.fase === 'intro') cierraCine(); } };
 if (sala) {
-  sala.alCerrarse(() => cerrarPartida(false)); if (comun) { chip = tableroSala(sala); if (sala.salida) await salidaComun(sala, x => sonar(x === 'ya' ? 'premio' : 'moneda')); sala.alCambiar(alSala); }
+  sala.alCerrarse(() => cerrarPartida(false)); if (comun) { chip = tableroSala(sala); corte.deja = Store.oirCampo('video', v => { if (v === 'no') corte.ya(); }); if (sala.salida) await salidaComun(sala, x => sonar(x === 'ya' ? 'premio' : 'moneda')); sala.alCambiar(alSala); }
   sala.mover(miPos); podioEnJuego({ sala, ada: S.examen.titulo || '', curso: S.estudiante.curso, vel, jugando: () => !terminado && !cerrada, ocupado: () => !$('capa').hidden, alAbrir() { mirando = true; pausar(); }, alCerrar() { mirando = false; pausar(); } });
 }
 if (!M) { st.fase = 'cierre'; finalizar(); }
+else if (st.fase === 'intro' && comun) { const t = () => (sala.hora() - sala.inicio) / 1000; if (!corte.no && !cerrada && sala.inicio && t() < DURA.intro - 1) await proyecta('intro', { quieto: prefs.suave, comun: { t } }); if (!cerrada && !terminado) irRegion(); }
 else if (st.fase === 'intro') { let i = 0; if (!await proyecta('intro', { quieto: prefs.suave, detenido: () => docente || mirando }) && !cerrada) { musica(5); await new Promise(s => { const ver = () => { const c = tarjeta(INTRO[i][0], true); c.append(el('p', 'ds-tx', INTRO[i][1])); const ult = i === INTRO.length - 1; pie(c, ult ? el('span') : boton('SALTAR HISTORIA', 'gris', () => { cerrar(); s(); }), boton(ult ? 'EMPEZAR ▸' : 'SEGUIR ▸', 'verde', () => { if (ult) { cerrar(); s(); } else { i++; ver(); } })); quieta(250); sonar('pagina'); }; ver(); }); } if (!cerrada && !terminado) irRegion(); }
 else { if (respondidas.size) setTimeout(() => avisar('Continúas donde ibas: ' + respondidas.size + ' de ' + N + ' preguntas.'), 4400); ({ juego: irRegion, intro2: irRegion, pagina, consejo, fin: finHistoria }[st.fase] || finalizar)(); }

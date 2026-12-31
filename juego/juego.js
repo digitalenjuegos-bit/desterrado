@@ -68,7 +68,7 @@ function suceso(e) {
     case 'meta': metas.forEach(m => { if (m[0] === e.id) m[2] = true; }); hud(); break;
     case 'region': metas = e.metas || []; altaresR = e.altares || 0; enRegion = true; leeT = false; pausaT = null; pausar(); jefeOn = false; $('nomJefe').hidden = true; $('juego').hidden = false; { const R = REGIONES[e.r]; cartel('REGIÓN ' + (st.r + 1) + ' DE ' + plano.length, R.nombre, R.idea, 4200); musica(e.r); } hud(); break;
     case 'altar': abrirPregunta(true); break;
-    case 'sigue': st.hechos = e.hechos; guardar(); break;
+    case 'sigue': st.hechos = e.hechos; st.vivos = e.vivos; guardar(); break;
     case 'jefe': jefeOn = true; if (ultima() && !prefs.suave) prepara('final'); st.sabe = true; $('guia').hidden = true; franja('guia'); { const R = REGIONES[e.r]; cartel('¡JEFE!', R.jefe, R.truco, 5200); $('nomJefe').hidden = false; pon($('nomJefe'), R.jefe); musica(e.r, true); } break;
     case 'vence': jefeOn = false; $('nomJefe').hidden = true; cartel('¡VICTORIA!', REGIONES[e.r].jefe + ' cayó', 'Recoge la página del libro de cuentas.', 3600); musica(e.r); break;
     case 'pagina': trasJefe(); break;
@@ -76,7 +76,7 @@ function suceso(e) {
     case 'vuelve': guardar(); break;
     case 'combo': if (e.n) pon($('combo'), 'COMBO ' + e.n); $('combo').classList.toggle('ve', !!e.n); break;
     case 'sincarga': avisar('Sin golpes de honor: acierta en un altar o sigue luchando.'); break;
-    case 'aviso': if (e.t === 'heraldo' && performance.now() - (X.her || -9e4) < 15000) break; if (e.t === 'heraldo') X.her = performance.now(); if (e.t === 'suelto' && (X.sue = (X.sue || 0) + 1) > 3) break; if (e.t !== 'escudo' || (X.esc = (X.esc || 0) + 1) < 4) avisar(AVISOS[e.t], 4000); break;
+    case 'aviso': if (e.t === 'heraldo' && performance.now() - (X.her || -9e4) < 15000) break; if (e.t === 'heraldo') X.her = performance.now(); if (e.t === 'color' && (X.col = (X.col || 0) + 1) > 2) break; if (e.t === 'suelto' && (X.sue = (X.sue || 0) + 1) > 3) break; if (e.t !== 'escudo' || (X.esc = (X.esc || 0) + 1) < 4) avisar(AVISOS[e.t], 4000); break;
     case 'cerca': clearTimeout(glT); if (!e.v) { sitio = null; $('globo').hidden = true; franja('globo'); } else { sitio = e; const R = REGIONES[e.r]; pon($('globo'), e.t === 'aldeano' ? R.aldeano : e.t === 'mural' ? 'Recuerda este orden, de izquierda a derecha, y golpea así los faroles.' : e.t === 'puerta_losas' ? 'Cerrada. Pisa las tres losas antes de que se apaguen. Encendidas: ' + e.n + ' de 3.' : e.t === 'puerta_campanas' ? 'Cerrada. Golpea los faroles en el orden de la placa. Vas en ' + e.n + '.' : e.t === 'cofre' ? (e.llave ? '¡Se abre!' : 'Cerrado. Busca la llave dorada en lo alto.') : tactil() ? 'Golpea la palanca con ESPADA' : 'Golpea la palanca con la espada'); $('globo').hidden = false; ubicar(e); franja('globo', $('globo').textContent); if (e.t === 'aldeano') glT = setTimeout(() => franja('globo'), 7000); } break;
     case 'sitio': if (sitio) ubicar(e); break;
   }
@@ -118,7 +118,7 @@ let atras = 0, alcanza = false; setInterval(() => {
   if (L.some(q => q.r === st.r && q.fase === 'juego') || (++atras < 6 && !alcanza)) return;
   /* antes de alcanzarlos responde lo que le faltó en esta región: nadie avanza sin contestar */
   if (st.hechos < altaresR && respondidas.size < N) { if (!alcanza) avisar('Antes de alcanzar a tu grupo, responde lo que te falta aquí.', 5000); alcanza = true; abrirPregunta(true, true); return; } atras = 0; alcanza = false;
-  if (mas) { st.r = mas.r; st.obras = mas.obras.slice(0, mas.r).map((k, i) => (REGIONES[plano[i]].obras || [])[Math.max(0, k)][0]); st.hechos = 0; enRegion = false; avisar('Alcanzas a tu grupo.', 4000); irRegion(); } else trasJefe();
+  if (mas) { st.r = mas.r; st.obras = mas.obras.slice(0, mas.r).map((k, i) => (REGIONES[plano[i]].obras || [])[Math.max(0, k)][0]); st.hechos = st.vivos = 0; enRegion = false; avisar('Alcanzas a tu grupo.', 4000); irRegion(); } else trasJefe();
 }, 1000);
 
 /* ══════════ Reloj de arena ══════════ */
@@ -204,14 +204,14 @@ function responder(p, i, altar, alcance) {
   botones.forEach((b, k) => { b.disabled = true; if (k === r.correctaIdx) b.classList.add('ok'); else if (k === i) b.classList.add('bad'); }); botones = null; const c = $('card');
   c.append(el('p', 'ds-fb' + (r.ok ? '' : ' bad'), r.ok ? '¡Correcto!' + (altar ? ' El altar te cura, te da ' + (st.racha > 1 ? 'dos golpes' : 'un golpe') + ' de honor y baja la deuda de la aldea.' : '') : 'No era esa. La correcta es la ' + 'ABCD'[r.correctaIdx] + '.' + (altar ? ' Recuperas un corazón y el camino sigue.' : ''))); if (r.explicacion) c.append(el('p', 'ds-exp', r.explicacion.replace(/\*\*/g, '')));
   /* el premio se entrega y se guarda en este mismo instante; la aventura espera a que se cierre la tarjeta */
-  if (alcance) st.hechos++;
+  if (alcance) { st.hechos++; if (r.ok) st.vivos = (st.vivos || 0) + 1; }
   if (altar) orden('premio', { ok: r.ok, racha: st.racha }); else if (r.ok) st.honor += 15; guardar(); hud();
   pie(c, el('span'), boton(altar ? 'SEGUIR ▸' : respondidas.size < N ? 'SIGUIENTE ▸' : 'VER MI RESULTADO ▸', 'verde', () => { cerrar(); pregunta = false; pausar(); if (!altar) finalizar(); })); quieta(450); seguir.scrollIntoView({ block: 'nearest' });
 }
 
 /* ══════════ Entre región y región: página, consejo y aldea ══════════ */
 const enviaEstado = () => orden('estado', { corto: S.ajustes.camino === 'corto', semilla: st.semilla, nivel: S.ajustes.rivales || 'normal', deuda: st.deuda, pagado: st.pagado, honor: st.honor, obras: st.obras, vencidos: st.vencidos, caidas: st.caidas, cargas: st.cargas });
-const irRegion = () => { voto = decide = -1; st.fase = 'juego'; NOM.forEach(d => d.remove()); NOM.clear(); if (comun) enviaGrupo(); guardar(); orden('region', { r: plano[st.r], altares: reparto[st.r], hechos: st.hechos, obras: st.obras }); guiar(); };
+const irRegion = () => { voto = decide = -1; st.fase = 'juego'; NOM.forEach(d => d.remove()); NOM.clear(); if (comun) enviaGrupo(); guardar(); orden('region', { r: plano[st.r], altares: reparto[st.r], hechos: st.hechos, vivos: st.vivos ?? st.hechos, obras: st.obras }); guiar(); };
 async function trasJefe() {
   if (st.fase !== 'juego' || finArena) return; st.jefes = st.r + 1; st.fase = 'pagina'; guardar(); enRegion = false; soltar(); await pagina();
 }
@@ -224,7 +224,7 @@ async function consejo() {
   voto = decide = -1; let i = await new Promise(s => { const c = tarjeta('CONSEJO DE LA ALDEA', true); c.append(el('p', 'ds-exp', 'Los recursos alcanzan para una sola obra. ¿En qué los usamos?')); const g = el('div', 'ds-obras'); R.obras.forEach((o, i) => { const b = el('button'); b.type = 'button'; b.append(el('b', null, o[1]), o[2], el('em', null, o[3])); b.addEventListener('click', e => { if (e.isTrusted && performance.now() < desde) return; cerrar(); s(i); }); g.append(b); }); c.append(g); botones = [...g.children]; });
   if (cerrada) return; const mio = i; voto = i;
   if (grupo && !grupo.solo) { const c = tarjeta('CONSEJO DE LA ALDEA', true); c.append(el('p', 'ds-tx', 'Votaste por: ' + R.obras[i][1].toLowerCase() + '. Esperando el voto de tu grupo…')); const v = await grupo.consejo(); cerrar(); if (cerrada) return; if (v === 0 || v === 1) i = v; }
-  decide = i; if (grupo) grupo.manda(''); const k = R.obras[i], otra = R.obras[1 - i]; st.obras.push(k[0]); st.r++; st.hechos = 0; st.fase = 'intro2'; guardar(); orden('aldea', { obras: st.obras, nueva: k[0] }); sonar('premio');
+  decide = i; if (grupo) grupo.manda(''); const k = R.obras[i], otra = R.obras[1 - i]; st.obras.push(k[0]); st.r++; st.hechos = st.vivos = 0; st.fase = 'intro2'; guardar(); orden('aldea', { obras: st.obras, nueva: k[0] }); sonar('premio');
   await contar(k[1].toUpperCase(), (mio !== i ? 'Tu grupo eligió otra obra. ' : '') + 'La aldea construye: ' + k[1].toLowerCase() + '. A cambio renuncia a: ' + otra[1].toLowerCase() + '. Ese es su costo de oportunidad.', 'CONTINUAR EL VIAJE ▸'); if (cerrada) return; irRegion();
 }
 async function finHistoria() {
@@ -258,7 +258,7 @@ S = await iniciarEvaluacion({ raiz: $('inicio'),
   alAbrirDocente: () => { docente = true; pausar(); }, alCerrarDocente: () => { docente = false; pausar(); } });
 if (!prefs.suave && !(S.estadoGuardado && S.estadoGuardado.fase !== 'intro')) prepara('intro'); await motorListo; N = S.preguntas.length; S.respondidas.forEach(a => respondidas.add(a.pos));
 plano = planoDe(S.ajustes.regiones || 5); reparto = repartoDe(N, plano.length);
-const previo = S.estadoGuardado, NUEVO = { fase: 'intro', r: 0, hechos: 0, semilla: 1 + Math.floor(Math.random() * 99999), deuda: deudaPropia(plano.length, N), sala: '', pagado: 0, honor: 0, obras: [], vencidos: 0, caidas: 0, cargas: 1, jefes: 0, racha: 0, mejor: 0, tiempoMs: 0, relojMs: 0, sabe: false, completo: false, regiones: plano.length, N };
+const previo = S.estadoGuardado, NUEVO = { fase: 'intro', r: 0, hechos: 0, vivos: 0, semilla: 1 + Math.floor(Math.random() * 99999), deuda: deudaPropia(plano.length, N), sala: '', pagado: 0, honor: 0, obras: [], vencidos: 0, caidas: 0, cargas: 1, jefes: 0, racha: 0, mejor: 0, tiempoMs: 0, relojMs: 0, sabe: false, completo: false, regiones: plano.length, N };
 sala = S.tarea ? null : await entrarSala({ sesion: S, personaje: 'ilan' }); comun = !!(sala && !sala.solo); const idSala = comun ? String(sala.id) : '';
 /* En una sala nueva la aventura empieza de cero, pero las respuestas ya dadas se conservan */
 st = Object.assign({}, NUEVO, previo && previo.regiones === plano.length && previo.N === N && (previo.sala || '') === idSala ? previo : {}); st.sala = idSala; if (comun) { st.semilla = semillaDe(idSala); fijarCuota(st.deuda); } vel = crearVelocidad({ sesion: S, st, guardar });

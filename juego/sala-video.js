@@ -7,7 +7,7 @@ function crear() {
   b.addEventListener('click', async () => {
     const s = sala; if (!s || !hora) return; b.disabled = true; pon(b, 'SALTANDO…'); if (!plan || plan.id !== s.id) plan = { id: s.id, dura: s.dura };
     /* desde ahora queda el tiempo completo de la aventura. Primero la duración y luego el aviso, que también la lleva: ningún reloj da un salto */
-    const d = plan.dura ? Math.round(plan.dura - PREVIO + Math.max(0, (hora() - s.inicio) / 1000)) : 0;
+    const d = plan.dura ? Math.floor(plan.dura - PREVIO + Math.max(0, (hora() - s.inicio) / 1000)) : 0;
     try { if (d) await Store.saveSalaCampo('dura', d); await Store.saveSalaCampo('video', 'no|' + d); hecho = s.id; if (sala && sala.id === s.id) { sala.video = 'no|' + d; if (d) sala.dura = d; } } catch (e) { pon(caja.firstChild, 'No se pudo saltar. Revisa el internet y toca otra vez.'); }
     b.disabled = false; pon(b, 'SALTAR VIDEO'); tic();
   });

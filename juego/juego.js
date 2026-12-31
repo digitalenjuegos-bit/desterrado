@@ -76,7 +76,7 @@ function suceso(e) {
     case 'vuelve': guardar(); break;
     case 'combo': if (e.n) pon($('combo'), 'COMBO ' + e.n); $('combo').classList.toggle('ve', !!e.n); break;
     case 'sincarga': avisar('Sin golpes de honor: acierta en un altar o sigue luchando.'); break;
-    case 'aviso': if (e.t === 'heraldo' && performance.now() - (X.her || -9e4) < 15000) break; if (e.t === 'heraldo') X.her = performance.now(); if (e.t !== 'escudo' || (X.esc = (X.esc || 0) + 1) < 4) avisar(AVISOS[e.t], 4000); break;
+    case 'aviso': if (e.t === 'heraldo' && performance.now() - (X.her || -9e4) < 15000) break; if (e.t === 'heraldo') X.her = performance.now(); if (e.t === 'suelto' && (X.sue = (X.sue || 0) + 1) > 3) break; if (e.t !== 'escudo' || (X.esc = (X.esc || 0) + 1) < 4) avisar(AVISOS[e.t], 4000); break;
     case 'cerca': clearTimeout(glT); if (!e.v) { sitio = null; $('globo').hidden = true; franja('globo'); } else { sitio = e; const R = REGIONES[e.r]; pon($('globo'), e.t === 'aldeano' ? R.aldeano : e.t === 'mural' ? 'Recuerda este orden, de izquierda a derecha, y golpea así los faroles.' : e.t === 'puerta_losas' ? 'Cerrada. Pisa las tres losas antes de que se apaguen. Encendidas: ' + e.n + ' de 3.' : e.t === 'puerta_campanas' ? 'Cerrada. Golpea los faroles en el orden de la placa. Vas en ' + e.n + '.' : e.t === 'cofre' ? (e.llave ? '¡Se abre!' : 'Cerrado. Busca la llave dorada en lo alto.') : tactil() ? 'Golpea la palanca con ESPADA' : 'Golpea la palanca con la espada'); $('globo').hidden = false; ubicar(e); franja('globo', $('globo').textContent); if (e.t === 'aldeano') glT = setTimeout(() => franja('globo'), 7000); } break;
     case 'sitio': if (sitio) ubicar(e); break;
   }

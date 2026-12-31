@@ -39,7 +39,7 @@ export const FINALES = [
 export const AVISOS = {
   llave: 'Tienes la llave. Busca el cofre más adelante.', cofre: '¡Tesoro recuperado! La deuda de la aldea baja.', porton: 'El portón se abre unos segundos. ¡Corre!',
   cerco: '¡Emboscada! Vence a todos para abrir el paso.', libre: '¡Paso libre!',
-  escudo: 'Su escudo detiene los golpes de frente. Pásale por debajo con la barrida (abajo + espada) o usa el tercer tajo seguido.', respiro: 'La caja comunal te da una segunda oportunidad.', deuda: '¡Devolviste la deuda a tiempo!',
+  suelto: '¡Se soltó y va a responder! Esquiva, o frénalo con la barrida (abajo + espada).', escudo: 'Su escudo detiene los golpes de frente. Pásale por debajo con la barrida (abajo + espada) o usa el tercer tajo seguido.', respiro: 'La caja comunal te da una segunda oportunidad.', deuda: '¡Devolviste la deuda a tiempo!',
   losas: 'Enciende las tres losas a la vez: se apagan en segundos. En grupo, repártanse.', resuelto: '¡Puzle resuelto! Se abre la compuerta.', orden: 'Ese no era el orden. Mira otra vez la placa.', heraldo: 'El estandarte los protege. Vence primero al heraldo.',
   reune: 'Te unes a la pelea de tu grupo.', espera: 'El jefe aguarda: espera a tu grupo unos segundos.'
 };

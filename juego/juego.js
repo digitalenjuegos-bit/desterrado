@@ -31,7 +31,7 @@ let sala = null, comun = false, vista = null, lugar = null, grupo = null, gente 
 const motorListo = crearMotor({ canvas: $('lienzo'), alSuceso: e => { try { suceso(e); } catch (x) { console.error(x); } }, alAvance: a => pon($('carga'), a < 1 ? 'Preparando la aventura… ' + Math.round(a * 100) + ' %' : 'Casi listo…') })
   .then(m => { M = m; $('carga').hidden = true; aplicar(); }).catch(e => { console.warn('Motor no disponible:', e.message); pon($('carga'), 'Este equipo no pudo abrir la aventura. Puedes responder tus preguntas igual.'); });
 const orden = (k, d) => { if (M) M.orden(k, d); };
-const deLado = () => tactil() && innerHeight > innerWidth; addEventListener('resize', () => setTimeout(() => pausar(), 60)); let pausaT = null; const pausar = () => { const lee = pregunta || menuOn || mirando, junto = grupo && !grupo.solo, v = (enRegion && deLado()) || docente || cerrada || terminado || (!junto && lee) || document.hidden, l = !!(junto && lee); if (l !== leeT) { leeT = l; soltar(); orden('lee', { v: l }); atenuar(l ? 0.45 : 1); } if (v !== pausaT) { pausaT = v; soltar(); orden('pausa', { v }); atenuar(document.hidden || docente || cerrada ? 0 : v ? 0.45 : 1); } };
+const altoJ = () => $('lienzo').clientHeight || innerHeight; addEventListener('resize', () => { soltar(); setTimeout(() => pausar(), 60); }); let pausaT = null; const pausar = () => { const lee = pregunta || menuOn || mirando, junto = grupo && !grupo.solo, v = docente || cerrada || terminado || (!junto && lee) || document.hidden, l = !!(junto && lee); if (l !== leeT) { leeT = l; soltar(); orden('lee', { v: l }); atenuar(l ? 0.45 : 1); } if (v !== pausaT) { pausaT = v; soltar(); orden('pausa', { v }); atenuar(document.hidden || docente || cerrada ? 0 : v ? 0.45 : 1); } };
 function aplicar() { document.body.classList.toggle('grande', prefs.grande); orden('suave', { v: prefs.suave }); try { localStorage.setItem(LS + 'prefs', JSON.stringify(prefs)); } catch (e) {} } aplicar();
 
 /* ══════════ Tarjetas ══════════ */
@@ -58,7 +58,8 @@ function suceso(e) {
   switch (e.k) {
     case 'pos': X.pos = e; prog = e.prog; hud(); break;
     case 'estado': X.vivo = e; for (const k of ['pagado', 'honor', 'vencidos', 'caidas', 'cargas']) st[k] = e[k]; break;
-    case 'region': enRegion = true; leeT = false; pausaT = null; pausar(); jefeOn = false; $('nomJefe').hidden = true; $('juego').hidden = false; { const R = REGIONES[e.r]; cartel('REGIÓN ' + (st.r + 1) + ' DE ' + plano.length, R.nombre, R.idea, 4200); musica(e.r); } hud(); break;
+    case 'meta': metas.forEach(m => { if (m[0] === e.id) m[2] = true; }); hud(); break;
+    case 'region': metas = e.metas || []; altaresR = e.altares || 0; enRegion = true; leeT = false; pausaT = null; pausar(); jefeOn = false; $('nomJefe').hidden = true; $('juego').hidden = false; { const R = REGIONES[e.r]; cartel('REGIÓN ' + (st.r + 1) + ' DE ' + plano.length, R.nombre, R.idea, 4200); musica(e.r); } hud(); break;
     case 'altar': abrirPregunta(true); break;
     case 'sigue': st.hechos = e.hechos; guardar(); break;
     case 'jefe': jefeOn = true; st.sabe = true; $('guia').hidden = true; { const R = REGIONES[e.r]; cartel('¡JEFE!', R.jefe, R.truco, 5200); $('nomJefe').hidden = false; pon($('nomJefe'), R.jefe); musica(e.r, true); } break;
@@ -68,12 +69,15 @@ function suceso(e) {
     case 'vuelve': guardar(); break;
     case 'sincarga': avisar('Sin golpes de honor: acierta en un altar o sigue luchando.'); break;
     case 'aviso': if (e.t === 'heraldo' && performance.now() - (X.her || -9e4) < 15000) break; if (e.t === 'heraldo') X.her = performance.now(); if (e.t !== 'escudo' || (X.esc = (X.esc || 0) + 1) < 4) avisar(AVISOS[e.t], 4000); break;
-    case 'cerca': if (!e.v) { sitio = null; $('globo').hidden = true; } else { sitio = e; const R = REGIONES[e.r]; pon($('globo'), e.t === 'aldeano' ? R.aldeano : e.t === 'mural' ? 'Recuerda este orden, de izquierda a derecha, y golpea así los faroles.' : e.t === 'cofre' ? (e.llave ? '¡Se abre!' : 'Cerrado. Busca la llave dorada en lo alto.') : tactil() ? 'Golpea la palanca con ESPADA' : 'Golpea la palanca con la espada'); $('globo').hidden = false; ubicar(e); } break;
+    case 'cerca': if (!e.v) { sitio = null; $('globo').hidden = true; } else { sitio = e; const R = REGIONES[e.r]; pon($('globo'), e.t === 'aldeano' ? R.aldeano : e.t === 'mural' ? 'Recuerda este orden, de izquierda a derecha, y golpea así los faroles.' : e.t === 'puerta_losas' ? 'Cerrada. Pisa las tres losas antes de que se apaguen. Encendidas: ' + e.n + ' de 3.' : e.t === 'puerta_campanas' ? 'Cerrada. Golpea los faroles en el orden de la placa. Vas en ' + e.n + '.' : e.t === 'cofre' ? (e.llave ? '¡Se abre!' : 'Cerrado. Busca la llave dorada en lo alto.') : tactil() ? 'Golpea la palanca con ESPADA' : 'Golpea la palanca con la espada'); $('globo').hidden = false; ubicar(e); } break;
     case 'sitio': if (sitio) ubicar(e); break;
   }
 }
-function ubicar(e) { const g = $('globo'), w = g.offsetWidth / 2 + 8; g.style.transform = `translate(${Math.round(Math.max(w, Math.min(innerWidth - w, e.x * innerWidth)))}px, ${Math.round(Math.max(g.offsetHeight + 70, e.y * innerHeight))}px) translate(-50%, -100%)`; }
-function hud() { pon($('zona'), REGIONES[plano[st.r]].nombre); $('ruta').firstElementChild.style.width = Math.round((st.r + prog) / plano.length * 100) + '%'; pon($('preg'), 'Preguntas ' + respondidas.size + ' de ' + N); }
+function ubicar(e) { const g = $('globo'), w = g.offsetWidth / 2 + 8; g.style.transform = `translate(${Math.round(Math.max(w, Math.min(innerWidth - w, e.x * innerWidth)))}px, ${Math.round(Math.max(g.offsetHeight + 70, e.y * altoJ()))}px) translate(-50%, -100%)`; }
+/* Lo que pide la región y lo que ya cumpliste, siempre a la vista */
+let metas = [], altaresR = 0; const METAS = { losas: 'Losas', campanas: 'Faroles', cerco: 'Emboscada' };
+function lista() { const h = Math.min(st.hechos, altaresR), L = [[altaresR > 1 ? 'Altares ' + h + ' de ' + altaresR : 'Altar', h >= altaresR], ...metas.map(m => [METAS[m[1]], m[2]]), ['Jefe', st.jefes > st.r]], t = L.map(q => q.join()).join(); if ($('metas').dataset.t === t) return; $('metas').dataset.t = t; $('metas').replaceChildren(...L.map(([a, ya]) => { const s = el('span', ya ? 'ya' : '', (ya ? '✓ ' : '') + a); s.setAttribute('aria-label', a + (ya ? ': cumplido' : ': pendiente')); return s; })); }
+function hud() { lista(); pon($('zona'), REGIONES[plano[st.r]].nombre); $('ruta').firstElementChild.style.width = Math.round((st.r + prog) / plano.length * 100) + '%'; pon($('preg'), 'Preguntas ' + respondidas.size + ' de ' + N); }
 
 /* ══════════ Sala en línea: realidades de hasta 4 guerreros ══════════ */
 const aporte = () => aporteDe(st), ultima = () => st.r === plano.length - 1, danoRegente = () => !ultima() ? 0 : st.jefes > st.r ? 100 : jefeOn && X.vivo && X.vivo.jefe >= 0 ? Math.round(100 * (1 - X.vivo.jefe)) : 0;
@@ -95,7 +99,7 @@ function conectar() {
 const enviaGrupo = () => orden('grupo', { v: !!grupo, yo: lugar ? lugar.s : 0, n: lugar ? 1 + gente.size : 1 });
 const NOM = new Map(); function socios(L) {
   const van = new Set(L.map(q => q[0])); NOM.forEach((d, s) => { if (!van.has(s)) { d.remove(); NOM.delete(s); } });
-  for (const [s, x, y, f] of L) { let d = NOM.get(s); if (!d) { d = el('div'); d.append(el('b'), el('small')); d.dataset.s = s; $('socios').append(d); NOM.set(s, d); } pon(d.firstChild, (x < 0.02 ? '◂ ' : '') + (gente.get(s) || 'Compañero') + (x > 0.98 ? ' ▸' : '')); pon(d.lastChild, f === 2 ? 'cayó' : f === 1 ? 'responde…' : ''); const w = d.offsetWidth / 2 + 6; d.style.transform = `translate(${Math.round(Math.max(w, Math.min(innerWidth - w, x * innerWidth)))}px, ${Math.round(Math.max(70, Math.min(innerHeight - 20, y * innerHeight)))}px) translate(-50%, -100%)`; }
+  for (const [s, x, y, f] of L) { let d = NOM.get(s); if (!d) { d = el('div'); d.append(el('b'), el('small')); d.dataset.s = s; $('socios').append(d); NOM.set(s, d); } pon(d.firstChild, (x < 0.02 ? '◂ ' : '') + (gente.get(s) || 'Compañero') + (x > 0.98 ? ' ▸' : '')); pon(d.lastChild, f === 2 ? 'cayó' : f === 1 ? 'responde…' : ''); const w = d.offsetWidth / 2 + 6; d.style.transform = `translate(${Math.round(Math.max(w, Math.min(innerWidth - w, x * innerWidth)))}px, ${Math.round(Math.max(70, Math.min(innerHeight - 20, y * altoJ())))}px) translate(-50%, -100%)`; }
 }
 /* Quien se quedó atrás (llegó tarde, perdió internet o se le cruzó una pregunta) alcanza a su grupo */
 let atras = 0; setInterval(() => {
@@ -120,12 +124,23 @@ async function seAcabo() {
   await contar('SE ACABÓ LA ARENA', 'El tiempo de la aventura terminó y tu aporte a la aldea quedó registrado.' + (f ? ' Te ' + (f > 1 ? 'faltan ' + f + ' preguntas' : 'falta una pregunta') + ': respóndelas con calma, tu nota depende de ellas.' : ''), f ? 'RESPONDER ▸' : 'VER MI RESULTADO ▸'); if (!cerrada) finalizar();
 }
 
+/* ══════════ Celular ══════════ */
+/* El iPhone amplía la página con toques rápidos o con dos dedos (botón y flecha) y no la devuelve a su tamaño */
+const VISTA = document.querySelector('meta[name=viewport]'), VISTA0 = VISTA.content; let zoomT = 0;
+const alTamano = () => { if (window.visualViewport && visualViewport.scale > 1.02) { VISTA.content = VISTA0 + ',minimum-scale=1,user-scalable=no'; setTimeout(() => { VISTA.content = VISTA0; }, 400); } };
+document.addEventListener('touchstart', x => { if (!enRegion || !x.cancelable || !x.target.closest || x.target.closest('.ds-mas, .ev-overlay, #portada, #final, .podio')) return; x.preventDefault(); document.body.classList.add('tactil'); if (Date.now() - zoomT > 1500) { zoomT = Date.now(); alTamano(); } }, { passive: false });
+['gesturestart', 'gesturechange'].forEach(e => document.addEventListener(e, x => { if (enRegion) x.preventDefault(); }, { passive: false }));
+document.addEventListener('touchmove', x => { if (enRegion && x.touches.length > 1 && x.cancelable) x.preventDefault(); }, { passive: false });
+/* La muesca tapa los bordes: los corazones y la deuda, que dibuja el motor, se corren lo mismo que los botones */
+let mgT = ''; function margen() { const b = getComputedStyle($('borde')), i = parseFloat(b.paddingLeft) / innerWidth || 0, d = parseFloat(b.paddingRight) / innerWidth || 0, t = i + '|' + d; if (M && t !== mgT) { mgT = t; orden('margen', { i, d }); } }
+addEventListener('resize', () => setTimeout(margen, 80)); setInterval(margen, 2000);
+
 /* ══════════ Controles ══════════ */
 const TECLAS = { ArrowLeft: 1, KeyA: 1, ArrowRight: 2, KeyD: 2, ArrowUp: 20, KeyW: 20, ArrowDown: 8, KeyS: 8, Space: 16, KeyJ: 32, KeyX: 32, KeyL: 64, ShiftLeft: 64, ShiftRight: 64, KeyC: 64, KeyK: 128, KeyZ: 128 };
 const puestas = new Map(), usadas = { mover: 0, salto: 0, espada: 0, esquiva: 0 };
 const juegoVivo = () => enRegion && $('capa').hidden && $('capa2').hidden && !docente && !cerrada && !terminado && !menuOn && !mirando;
 const mandar = () => { bits = 0; for (const v of puestas.values()) bits |= v; if (M) M.teclas = bits; if (bits && st && !st.sabe) { if (bits & 3) usadas.mover = 1; if (bits & 16) usadas.salto = 1; if (bits & 32) usadas.espada = 1; if (bits & 64) usadas.esquiva = 1; guiar(); } };
-function soltar() { puestas.clear(); bits = 0; if (M) M.teclas = 0; }
+function soltar() { puestas.clear(); bits = 0; $('tactil').querySelectorAll('.on').forEach(b => b.classList.remove('on')); if (M) M.teclas = 0; }
 addEventListener('keydown', e => {
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !st || docente || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$('capa2').hidden) { if (e.code === 'Escape') $('capa2').hidden = true; return; }
@@ -135,6 +150,14 @@ addEventListener('keydown', e => {
   const b = TECLAS[e.code]; if (b && juegoVivo()) { e.preventDefault(); if (!e.repeat) { puestas.set(e.code, b); mandar(); } } });
 addEventListener('keyup', e => { if (puestas.delete(e.code)) mandar(); }); addEventListener('blur', soltar);
 $('lienzo').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0 && juegoVivo()) { puestas.set('raton', 32); mandar(); } }); addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && puestas.delete('raton')) mandar(); });
+/* Cruz: el pulgar puede deslizarse de una dirección a otra sin levantarse; en diagonal valen las dos */
+{ const cruz = $('cruz'); let dedo = null;
+  const lee = e => { if (!juegoVivo()) return; const r = cruz.getBoundingClientRect(), x = e.clientX - r.x - r.width / 2, y = e.clientY - r.y - r.height / 2, X = Math.abs(x), Y = Math.abs(y); let b = 0;
+    if (Math.hypot(x, y) > r.width * 0.09) { if (X >= Y * 0.6) b |= x < 0 ? 1 : 2; if (Y > X * 1.2) b |= y < 0 ? 20 : 8; }
+    if ((puestas.get('cruz') || 0) === b) return; if (b) puestas.set('cruz', b); else puestas.delete('cruz'); cruz.querySelectorAll('[data-b]').forEach(q => q.classList.toggle('on', (b & +q.dataset.b) === +q.dataset.b)); mandar(); };
+  cruz.addEventListener('pointerdown', e => { e.preventDefault(); if (dedo !== null && dedo !== e.pointerId && puestas.has('cruz')) return; dedo = e.pointerId; try { cruz.setPointerCapture(dedo); } catch (x) {} lee(e); });
+  cruz.addEventListener('pointermove', e => { if (e.pointerId === dedo) lee(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => cruz.addEventListener(n, e => { if (e.pointerId !== dedo) return; dedo = null; cruz.querySelectorAll('.on').forEach(q => q.classList.remove('on')); if (puestas.delete('cruz')) mandar(); })); cruz.addEventListener('contextmenu', e => e.preventDefault()); }
 $('tactil').querySelectorAll('button').forEach(b => { const k = 't' + b.dataset.b, no = () => { b.classList.remove('on'); if (puestas.delete(k)) mandar(); }; b.addEventListener('pointerdown', e => { e.preventDefault(); if (!juegoVivo()) return; b.classList.add('on'); puestas.set(k, +b.dataset.b); mandar(); try { b.setPointerCapture(e.pointerId); } catch (x) {} }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => b.addEventListener(n, no)); b.addEventListener('contextmenu', e => e.preventDefault()); });
 document.addEventListener('visibilitychange', () => { pausar(); if (st && document.hidden) guardar(); });
 function guiar() { const g = $('guia'), t = tactil(), L = [['mover', t ? '◀ ▶' : '← →', 'moverte'], ['salto', t ? 'SALTO' : 'Espacio', 'saltar; otra vez en el aire, doble salto'], ['espada', t ? 'ESPADA' : 'J', 'espada, hasta tres seguidas'], ['esquiva', t ? 'ESQUIVA' : 'L', 'esquivar sin daño']].filter(q => !usadas[q[0]]).slice(0, 2); if (!L.length || st.tiempoMs > 60000) st.sabe = true; g.hidden = !!st.sabe; g.replaceChildren(...L.map(([, a, b]) => { const s = el('span'); s.append(el('kbd', null, a), ' ' + b); return s; })); }
@@ -146,7 +169,7 @@ function verAjustes() {
   capa2('AJUSTES', fila('Música', rango('musica')), fila('Efectos', rango('efectos')), fila('Sin sacudidas', caja('suave')), fila('Letra grande', caja('grande')));
 }
 function verComo() {
-  const t = el('table', 'ds-teclas'); [['← → o A D', '◀ ▶', 'Moverte'], ['Espacio, ↑ o W', 'SALTO', 'Saltar; otra vez en el aire, doble salto'], ['↓ + Espacio', '', 'Bajar de una repisa'], ['J, X o clic', 'ESPADA', 'Hasta tres tajos seguidos; el tercero rompe escudos'], ['L, C o Mayús', 'ESQUIVA', 'Pasar a través de un ataque sin daño'], ['K o Z', 'HONOR', 'Golpe de honor: gasta un rombo']].filter(f => !tactil() || f[1]).forEach(f => { const r = el('tr'); const a = el('td'); a.append(el('kbd', null, tactil() ? f[1] : f[0])); r.append(a, el('td', null, f[2])); t.append(r); });
+  const t = el('table', 'ds-teclas'); [['← → o A D', '◀ ▶', 'Moverte'], ['Espacio, ↑ o W', 'SALTO', 'Saltar; otra vez en el aire, doble salto'], ['↓ + Espacio', '▼ + SALTO', 'Bajar de una repisa'], ['J, X o clic', 'ESPADA', 'Hasta tres tajos seguidos; el tercero rompe escudos'], ['L, C o Mayús', 'ESQUIVA', 'Pasar a través de un ataque sin daño'], ['K o Z', 'HONOR', 'Golpe de honor: gasta un rombo']].filter(f => !tactil() || f[1]).forEach(f => { const r = el('tr'); const a = el('td'); a.append(el('kbd', null, tactil() ? f[1] : f[0])); r.append(a, el('td', null, f[2])); t.append(r); });
   capa2('CÓMO JUGAR', t, el('p', 'ds-exp', 'Cada altar guarda una pregunta. Si aciertas recuperas vida, ganas un golpe de honor y baja la deuda de la aldea; si fallas, sigues igual. Las monedas también pagan la deuda. Si caes, vuelves al último altar: no pierdes preguntas ni nota.'));
 }
 $('comoB').addEventListener('click', verComo); $('ajB').addEventListener('click', verAjustes);
@@ -214,7 +237,7 @@ async function finalizar() {
 }
 
 /* ══════════ Arranque ══════════ */
-const X = { sucesos, get M() { return M; }, get S() { return S; }, get st() { return st; }, get N() { return N; }, get plano() { return plano; }, get reparto() { return reparto; }, get sala() { return sala; }, get grupo() { return grupo; }, get lugar() { return lugar; }, get gente() { return gente; }, get vista() { return vista; }, get terminado() { return terminado; }, get cerrada() { return cerrada; }, orden, respondidas };
+const X = { get bits() { return bits; }, sucesos, get M() { return M; }, get S() { return S; }, get st() { return st; }, get N() { return N; }, get plano() { return plano; }, get reparto() { return reparto; }, get sala() { return sala; }, get grupo() { return grupo; }, get lugar() { return lugar; }, get gente() { return gente; }, get vista() { return vista; }, get terminado() { return terminado; }, get cerrada() { return cerrada; }, orden, respondidas };
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__ds = X;   /* accesos de prueba: solo en esta computadora */
 S = await iniciarEvaluacion({ raiz: $('inicio'),
   reglasExtra: 'Avanza, salta y usa tu espada. Cada altar guarda una pregunta: si aciertas recuperas vida, ganas un golpe de honor y baja la deuda de la aldea. Si caes, vuelves al último altar: nunca pierdes preguntas.',

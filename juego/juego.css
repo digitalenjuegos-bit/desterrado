@@ -88,3 +88,7 @@ html:has(> .ds), .ds.ev-page { background: #17121f; }
 #cine button { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); min-height: 44px; padding: 8px 18px; border-radius: 10px; border: 2px solid #fff6de66; background: #181425b0; color: #fff6de; font: 700 16px/1 'Nunito', sans-serif; cursor: pointer; } #cine button:hover, #cine button:focus-visible { background: #181425; border-color: #f6c64c; }
 @media (orientation: portrait) { #cine { justify-content: flex-start; padding-top: 22dvh; } #cine p { position: static; transform: none; width: 88vw; margin-top: 26px; min-height: 5em; font-size: clamp(20px, 5.4vw, 34px); -webkit-text-stroke: 0; } }
 #combo { position: absolute; left: calc(14px + var(--mi, 0px)); top: calc(var(--alto, 100dvh) * .2); font: 900 clamp(15px, 1.7vw, 24px)/1 Georgia, serif; color: #f6c64c; -webkit-text-stroke: 4px #181425; paint-order: stroke fill; opacity: 0; transition: opacity .2s; } #combo.ve { opacity: 1; }
+
+/* Lo que siente Ilan, en las páginas del libro de cuentas */
+.ds-siente { display: flex; gap: 14px; align-items: center; margin: 2px 0 6px; } .ds-siente img { width: 104px; height: 104px; flex: none; image-rendering: pixelated; border: 3px solid var(--tinta); border-radius: 8px; } .ds-siente p { margin: 0; font: italic 400 18px/1.4 Georgia, serif; } .grande .ds-siente p { font-size: 21px; }
+@media (max-height: 480px) { .ds-siente img { width: 76px; height: 76px; } .ds-siente p { font-size: 15.5px; } }

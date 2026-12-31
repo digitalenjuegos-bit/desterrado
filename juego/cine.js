@@ -3,24 +3,28 @@
    Si el video no llega a tiempo o el equipo pide menos movimiento, devuelve false y el juego cuenta la historia con tarjetas. */
 import { pista } from './sonido.js';
 export const LETRAS = {
- "intro": [
+  "intro": [
   [ 0.6, 6.9, "Valdeoro lo tenía todo: bosque, agua, grano y una moneda en la que se confiaba." ],
   [ 7.38, 11.82, "La gobernaba Auria, la civilización más poderosa del reino." ],
   [ 12.6, 18.96, "Un invierno los graneros amanecieron vacíos y la aldea, endeudada." ],
   [ 19.44, 22.68, "Auria buscó un culpable…" ],
   [ 22.92, 26.22, "…y señaló al más joven de los guerreros: Ilan." ],
   [ 27.3, 30.96, "Lo desterraron sin escucharlo." ],
-  [ 31.56, 34.08, "Pero alguien arrancó las páginas del libro de cuentas…" ],
-  [ 34.32, 38.22, "…y las repartió entre quienes se beneficiaron." ],
-  [ 38.88, 43.02, "Ilan vuelve por la verdad y por su honor." ]
- ],
- "final": [
+  [ 31.68, 34.68, "Perdió su casa, y nadie salió a despedirlo." ],
+  [ 35.16, 38.82, "Gritó hasta quedarse sin voz: él no había hecho nada." ],
+  [ 39.36, 41.88, "Pero alguien arrancó las páginas del libro de cuentas…" ],
+  [ 42.12, 46.02, "…y las repartió entre quienes se beneficiaron." ],
+  [ 46.56, 50.16, "Le dolía todo. Aun así, se levantó." ],
+  [ 50.88, 55.02, "Ilan vuelve por la verdad y por su honor." ]
+  ],
+  "final": [
   [ 4.2, 7.62, "El Regente de Auria cae, y suelta la última página." ],
   [ 8.16, 13.02, "El libro de cuentas está completo: ya se sabe quién administró mal lo de todos." ],
   [ 13.56, 17.82, "El camino del destierro es ahora el camino a casa." ],
   [ 18.6, 21.6, "Valdeoro lo espera en la plaza." ],
-  [ 22.2, 26.22, "El destierro terminó." ]
- ]
+  [ 22.2, 26.22, "El destierro terminó." ],
+  [ 26.88, 30.36, "La verdad se supo. Ilan recobró su honor y sabe cuánto vale." ]
+  ]
 };
 const RUTA = q => new URL('./cine/' + q, import.meta.url).href, lista = {};
 /* Empieza a bajar antes de que haga falta */

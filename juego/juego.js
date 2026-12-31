@@ -16,7 +16,7 @@ import { podioEnJuego } from '../base/podio.js';
 import { realidad, leerLugar } from './realidades.js';
 import { crearGrupo } from './grupo.js';
 import { deudaPropia, fijarCuota, deudaDe, segundos, aporteDe, CAIDA, empaca, semillaDe, planoDe, repartoDe } from './deuda.js';
-import { INTRO, REGIONES, FINALES, AVISOS } from './textos.js';
+import { INTRO, REGIONES, FINALES, AVISOS, ANIMO } from './textos.js';
 import { prepara, proyecta, cierraCine } from './cine.js';
 
 const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -46,6 +46,9 @@ const pie = (c, ...b) => { const p = el('div', 'ds-pie'); p.append(...b); c.appe
 /* Una tarjeta de historia; se resuelve al tocar SEGUIR */
 const contar = (titulo, texto, rotulo = 'SEGUIR ▸', extra = null) => new Promise(s => { const c = tarjeta(titulo, true); c.append(el('p', 'ds-tx', texto)); if (extra) c.append(extra); pie(c, el('span'), boton(rotulo, 'verde', () => { cerrar(); s(); })); sonar('pagina'); });
 
+/* Ilan en primer plano, con lo que siente en ese momento de la historia */
+const siente = ([cara, texto]) => { const d = el('div', 'ds-siente'), i = el('img'); i.src = 'juego/caras/' + cara + '.webp'; i.alt = ''; d.append(i, el('p', null, texto)); return d; };
+
 /* ══════════ Letreros ══════════ */
 /* Celular: ningún texto encima de la escena. Todo sale en una franja junto a los controles, de a uno y por orden de importancia; sin mensajes, muestra lo que falta en la región */
 const voces = { cartel: '', aviso: '', globo: '', guia: '' };
@@ -69,7 +72,7 @@ function suceso(e) {
     case 'jefe': jefeOn = true; if (ultima() && !prefs.suave) prepara('final'); st.sabe = true; $('guia').hidden = true; franja('guia'); { const R = REGIONES[e.r]; cartel('¡JEFE!', R.jefe, R.truco, 5200); $('nomJefe').hidden = false; pon($('nomJefe'), R.jefe); musica(e.r, true); } break;
     case 'vence': jefeOn = false; $('nomJefe').hidden = true; cartel('¡VICTORIA!', REGIONES[e.r].jefe + ' cayó', 'Recoge la página del libro de cuentas.', 3600); musica(e.r); break;
     case 'pagina': trasJefe(); break;
-    case 'caido': cartel('', 'Caíste', (grupo && !grupo.solo ? 'Te levantas junto a tus compañeros.' : 'Te levantas junto al último altar.') + ' Tu aporte baja ' + CAIDA + '; tu nota no cambia.', 2200); guardar(); break;
+    case 'caido': cartel('', ANIMO[(X.cae = (X.cae ?? -1) + 1) % ANIMO.length], 'Caíste. ' + (grupo && !grupo.solo ? 'Te levantas junto a tus compañeros.' : 'Te levantas junto al último altar.') + ' Tu aporte baja ' + CAIDA + '; tu nota no cambia.', 2200); guardar(); break;
     case 'vuelve': guardar(); break;
     case 'combo': if (e.n) pon($('combo'), 'COMBO ' + e.n); $('combo').classList.toggle('ve', !!e.n); break;
     case 'sincarga': avisar('Sin golpes de honor: acierta en un altar o sigue luchando.'); break;
@@ -209,7 +212,7 @@ async function trasJefe() {
   if (st.fase !== 'juego' || finArena) return; st.jefes = st.r + 1; st.fase = 'pagina'; guardar(); enRegion = false; soltar(); await pagina();
 }
 async function pagina() {
-  const q = plano[st.r], R = REGIONES[q]; await contar('PÁGINA ' + (st.r + 1) + ' DEL LIBRO DE CUENTAS', R.pagina); if (cerrada) return;
+  const q = plano[st.r], R = REGIONES[q]; await contar('PÁGINA ' + (st.r + 1) + ' DEL LIBRO DE CUENTAS', R.pagina, undefined, siente(R.siente)); if (cerrada) return;
   if (R.obras && st.r < plano.length - 1) { st.fase = 'consejo'; guardar(); await consejo(); } else await finHistoria();
 }
 async function consejo() {

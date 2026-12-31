@@ -10,7 +10,7 @@
      juegos/<id>/sala/viva/eq = { <jid>: "arena|lugar|color" }   reparto en equipos (solo juegos con JUEGO.sala.equipos); lo escribe la página del docente
      juegos/<id>/sala/viva/ya = "…"   aviso de que todos respondieron (JUEGO.sala.listos); lo escribe la página del docente
      juegos/<id>/sala/arena/<n>/… = batalla en directo de cada arena, a cargo del juego (se borra con la sala)
-     juegos/<id>/sala/viva/video = 'no'   el docente saltó el video de entrada para todos (solo juegos que lo proyectan a la vez)
+     juegos/<id>/sala/viva/video = 'no|<dura>'   el docente saltó el video de entrada para todos (solo juegos que lo proyectan a la vez)
      juegos/<id>/sala/viva/dura = segundos que dura la partida (solo juegos con JUEGO.sala.duracion(ajustes, preguntas)): al llegar a cero termina para todos. El docente puede sumar o quitar minutos: cambia dura, y dura0 guarda la duración con la que empezó
      juegos/<id>/sala/quien  = { <jid>: "nombre|curso|personaje" }   (aparte: solo se pide si hay alguien nuevo)
    Cada posición es un texto corto (ver codificar) porque el plan gratuito de Firebase

@@ -15,7 +15,7 @@ import { tableroSala, tarjetaSala } from '../base/sala-hud.js';
 import { podioEnJuego } from '../base/podio.js';
 import { realidad, leerLugar } from './realidades.js';
 import { crearGrupo } from './grupo.js';
-import { DURA, deudaPropia, fijarCuota, deudaDe, segundos, aporteDe, CAIDA, empaca, semillaDe, planoDe, repartoDe } from './deuda.js';
+import { DURA, PREVIO, deudaPropia, fijarCuota, deudaDe, segundos, aporteDe, CAIDA, empaca, semillaDe, planoDe, repartoDe } from './deuda.js';
 import { INTRO, REGIONES, FINALES, AVISOS, ANIMO } from './textos.js';
 import { prepara, proyecta, cierraCine } from './cine.js';
 
@@ -93,7 +93,7 @@ function hud() { lista(); pon($('zona'), REGIONES[plano[st.r]].nombre); $('ruta'
 const aporte = () => aporteDe(st), ultima = () => st.r === plano.length - 1, danoRegente = () => !ultima() ? 0 : st.jefes > st.r ? 100 : jefeOn && X.vivo && X.vivo.jefe >= 0 ? Math.round(100 * (1 - X.vivo.jefe)) : 0;
 const miPos = () => ({ lugar: st.r, dx: st.pagado, dy: 1000 * st.deuda + danoRegente(), puntos: empaca({ aporte: aporte(), caidas: st.caidas, jefes: st.jefes, seg: (vel.metrica() || {}).respuesta || 999 }), prog: st.completo ? 1 : (st.r + prog) / plano.length, llegada: st.completo ? 1 : 0 });
 function alSala(s) {
-  vista = s; if (!s) return; if (s.video === 'no') corte.ya(); const q = s.eq ? leerLugar(s.eq[sala.yoId]) : null, D = deudaDe(s.jugadores), yo = s.jugadores.find(j => j.id === sala.yoId);
+  vista = s; if (!s) return; if (s.video.startsWith('no')) corte.ya(s.video); const q = s.eq ? leerLugar(s.eq[sala.yoId]) : null, D = deudaDe(s.jugadores), yo = s.jugadores.find(j => j.id === sala.yoId);
   if (D.total) orden('comun', { total: D.total, otros: Math.max(0, Math.round(D.pagado - (yo ? yo.dx : 0))) }); if (!q) return;
   gente = new Map(); let R = 0; for (const j of s.jugadores) { const a = leerLugar(s.eq[j.id]); if (!a || j.id === sala.yoId) continue; if (a.g === q.g) gente.set(a.s, j.nombre); else R = Math.max(R, (j.dy || 0) % 1000); }
   /* el Regente es el mismo en todas las realidades: lo que otra le quita, aquí también lo debilita */
@@ -123,9 +123,10 @@ let atras = 0, alcanza = false; setInterval(() => {
 
 /* ══════════ Reloj de arena ══════════ */
 let dura = 0, finArena = false, avisos = 0;
-const queda = () => comun ? Math.max(0, (vista && vista.dura || sala.dura || dura) - Math.max(0, (sala.hora() - sala.inicio) / 1000)) : Math.max(0, dura - st.relojMs / 1000);
+/* En la sala el reloj queda quieto en el tiempo completo mientras se proyecta el video, y baja desde que empieza la aventura */
+const queda = () => comun ? Math.max(0, (corte.dura && !(vista && vista.video) ? corte.dura : vista && vista.dura || sala.dura || dura) - Math.max(corte.no ? 0 : PREVIO, (sala.hora() - sala.inicio) / 1000)) : Math.max(0, dura - st.relojMs / 1000);
 function arena() {
-  if (!st || terminado || cerrada) return; const q = queda(), t = Math.max(1, comun ? (vista && vista.dura || sala.dura || dura) : dura), p = Math.min(1, q / t), A = $('arena'), s = Math.ceil(q); A.hidden = false; pon($('arenaT'), Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'));
+  if (!st || terminado || cerrada) return; const q = queda(), t = Math.max(1, dura), p = Math.min(1, q / t), A = $('arena'), s = Math.ceil(q); A.hidden = false; pon($('arenaT'), Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'));
   $('arArriba').setAttribute('y', 13 - 9 * p); $('arArriba').setAttribute('height', 9 * p); $('arAbajo').setAttribute('y', 25 - 9 * (1 - p)); $('arAbajo').setAttribute('height', 9 * (1 - p)); $('arHilo').style.display = q > 0 && !pausaT ? '' : 'none'; A.classList.toggle('poco', q <= 60);
   const nivel = q <= 60 ? 2 : q <= 300 && t > 420 ? 1 : 0; if (nivel > avisos) { avisos = nivel; if (enRegion) { avisar(nivel === 2 ? '¡Queda un minuto de arena!' : 'Quedan cinco minutos de arena.', 4500); sonar('aviso'); } }
   /* en la sala el final lo da la sala, igual para todos; por cuenta propia termina la aventura, pero nunca las preguntas */
@@ -265,9 +266,9 @@ dura = segundos(S.ajustes, N); $('portada').hidden = true; $('capa2').hidden = t
 setInterval(() => { const n = performance.now(), d = n - reloj; reloj = n; if (d < 3000 && !docente && !cerrada && !document.hidden && !$('cine')) st.relojMs += d; arena(); if (enRegion && !pausaT && d < 3000) st.tiempoMs += d; }, 500); setInterval(guardar, 10000); addEventListener('pagehide', guardar);
 pausar(); enviaEstado(); aplicar();
 /* El docente saltó el video desde su sala: se corta aquí al instante */
-const corte = { no: false, deja: null, ya() { if (corte.no) return; corte.no = true; if (st.fase === 'intro') cierraCine(); } };
+const corte = { no: false, dura: 0, deja: null, ya(v) { if (corte.no) return; corte.no = true; corte.dura = +String(v).split('|')[1] || 0; if (st.fase === 'intro') cierraCine(); } };
 if (sala) {
-  sala.alCerrarse(() => cerrarPartida(false)); if (comun) { chip = tableroSala(sala); corte.deja = Store.oirCampo('video', v => { if (v === 'no') corte.ya(); }); if (sala.salida) await salidaComun(sala, x => sonar(x === 'ya' ? 'premio' : 'moneda')); sala.alCambiar(alSala); }
+  sala.alCerrarse(() => cerrarPartida(false)); if (comun) { chip = tableroSala(sala); corte.deja = Store.oirCampo('video', v => { if (String(v || '').startsWith('no')) corte.ya(v); }); if (sala.salida) await salidaComun(sala, x => sonar(x === 'ya' ? 'premio' : 'moneda')); sala.alCambiar(alSala); }
   sala.mover(miPos); podioEnJuego({ sala, ada: S.examen.titulo || '', curso: S.estudiante.curso, vel, jugando: () => !terminado && !cerrada, ocupado: () => !$('capa').hidden, alAbrir() { mirando = true; pausar(); }, alCerrar() { mirando = false; pausar(); } });
 }
 if (!M) { st.fase = 'cierre'; finalizar(); }

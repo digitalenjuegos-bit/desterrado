@@ -3,7 +3,7 @@ export const deudaPropia = (regiones, N) => 210 * regiones + 12 * N;
 let cuota = 0; export const fijarCuota = n => { cuota = n; };
 export const deudaDe = js => { const L = js.filter(j => j.activo || j.dx > 0), c = cuota || Math.max(0, ...L.map(j => Math.floor((j.dy || 0) / 1000))); return { total: c * L.length, pagado: L.reduce((n, j) => n + (j.dx || 0), 0) }; };
 /* Lo que duran los videos (juego/cine) */
-export const DURA = { intro: 62.4, final: 38 };
+export const DURA = { intro: 62.4, final: 38 }, PREVIO = Math.ceil(DURA.intro);   /* PREVIO: lo que la sala reserva para el video de entrada */
 /* Reloj de arena, en segundos: lo que elija el docente o, en automático, según lo largo de la aventura. Nunca pasa de 40 min: la clase se cierra a los 45 */
 export const segundos = (a = {}, n = 0) => { a = a || {}; const m = Number(a.tiempo), corto = a.camino === 'corto', tres = String(a.regiones) === '3'; return 60 * (m >= 5 ? Math.min(40, m) : Math.min(40, (tres ? (corto ? 9 : 16) : corto ? 15 : 27) + Math.ceil(n * 0.6))); };
 /* Lo que cuenta en el ranking y el podio. Nunca toca la nota */

@@ -262,7 +262,8 @@ export function iniciarSalaDocente({ color, mapa, calificador, podio } = {}) {
   if (hora) hora.then(h => setInterval(() => {
     const e = sala && sala.inicio ? sala.estado : '', x = $('sResumen'); let r = x.previousElementSibling; if (r && r.classList.contains('sala-minutos')) r = r.previousElementSibling; if (!r || !r.classList.contains('sala-crono')) { r = document.createElement('p'); r.className = 'sala-crono'; x.before(r); }
     if (e === 'fin') return; const s = Math.floor((h() - (sala ? sala.inicio : 0)) / 1000); r.hidden = e !== 'jugando';
-    const q = sala && sala.dura ? Math.max(0, sala.dura - Math.max(0, s)) : -1; r.classList.toggle('poco', e === 'jugando' && q >= 0 && q <= 60);
+    /* JUEGO.sala.previo: segundos de video al empezar; mientras dura, el reloj queda quieto en el tiempo completo */
+    const previo = JUEGO.sala.previo && sala && !String(sala.video || '').startsWith('no') ? JUEGO.sala.previo : 0, q = sala && sala.dura ? Math.max(0, sala.dura - Math.max(previo, s)) : -1; r.classList.toggle('poco', e === 'jugando' && q >= 0 && q <= 60);
     let m = r.nextElementSibling; if (!m || !m.classList.contains('sala-minutos')) m = botonesMinutos(r); m.hidden = e !== 'jugando' || q <= 8; m.firstElementChild.disabled = q <= 75;
     if (!r.hidden) r.textContent = s < 0 ? 'Salida en ' + -s : q === 0 ? '⏳ 0:00 · ¡TIEMPO!' : q > 0 ? '⏳ ' + Math.floor(q / 60) + ':' + String(q % 60).padStart(2, '0') : '⏱ ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }, 250));
